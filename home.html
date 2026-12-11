@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="card">
+    <h2>Home</h2>
+    <form @submit.prevent="ubahData">
+      <div class="form-group">
+        <label>Username:</label>
+        <input type="text" v-model.trim="username" required>
+      </div>
+      <div class="form-group">
+        <label>Password:</label>
+        <input type="text" v-model="password" required>
+      </div>
+      <div class="button-group">
+        <button type="submit" class="btn-primary" :disabled="loading">
+          {{ loading ? 'Mengubah...' : 'Ubah' }}
+        </button>
+        <button type="button" class="btn-danger" @click="logout" :disabled="loading">
+          Logout
+        </button>
+      </div>
+    </form>
+    <p v-if="pesan" :class="['pesan', isError ? 'pesan-error' : 'pesan-sukses']">{{ pesan }}</p>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script>
+    const { createApp, ref, onMounted } = Vue;
+
+    createApp({
+      setup() {
+        const username = ref('');
+        const password = ref('');
+        const pesan = ref('');
+        const isError = ref(false);
+        const loading = ref(false);
+
+        async function ambilProfil() {
+          try {
+            const res = await fetch('api_user.php');
+            const data = await res.json();
+            if (!res.ok || !data.status) {
+              window.location.href = 'index.html';
+              return;
+            }
+            username.value = data.user.username;
+            password.value = data.user.password;
+          } catch (err) {
+            window.location.href = 'index.html';
+          }
+        }
+
+        async function ubahData() {
+          loading.value = true;
+          pesan.value = '';
+          isError.value = false;
+          try {
+            const res = await fetch('api_user.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                username: username.value,
+                password: password.value
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.status) {
+              throw new Error(data.pesan || 'Gagal mengubah data');
+            }
+            pesan.value = data.pesan;
+          } catch (err) {
+            isError.value = true;
+            pesan.value = err.message;
+          } finally {
+            loading.value = false;
+          }
+        }
+
+        async function logout() {
+          loading.value = true;
+          try {
+            await fetch('api_logout.php');
+          } finally {
+            window.location.href = 'index.html';
+          }
+        }
+
+        onMounted(ambilProfil);
+
+        return { username, password, pesan, isError, loading, ubahData, logout };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="card">
+    <h2>Login</h2>
+    <form @submit.prevent="prosesLogin">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" v-model.trim="username" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" v-model="password" required>
+      </div>
+      <div class="button-group">
+        <button type="submit" class="btn-primary" :disabled="loading">
+          {{ loading ? 'Memproses...' : 'Login' }}
+        </button>
+        <a href="register.html" class="btn btn-secondary">Registrasi</a>
+      </div>
+    </form>
+    <p v-if="pesan" class="pesan pesan-error">{{ pesan }}</p>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script>
+    const { createApp, ref } = Vue;
+
+    createApp({
+      setup() {
+        const username = ref('');
+        const password = ref('');
+        const pesan = ref('');
+        const loading = ref(false);
+
+        async function prosesLogin() {
+          loading.value = true;
+          pesan.value = '';
+          try {
+            const res = await fetch('api_login.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                username: username.value,
+                password: password.value
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.status) {
+              throw new Error(data.pesan || 'Login gagal');
+            }
+            window.location.href = 'home.html';
+          } catch (err) {
+            pesan.value = err.message;
+          } finally {
+            loading.value = false;
+          }
+        }
+
+        return { username, password, pesan, loading, prosesLogin };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
